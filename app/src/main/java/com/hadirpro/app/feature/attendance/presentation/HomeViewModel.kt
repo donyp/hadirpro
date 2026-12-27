@@ -18,13 +18,11 @@ import java.time.LocalDate
 import java.time.LocalTime
 import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 data class HomeUiState(
@@ -83,7 +81,6 @@ class HomeViewModel @Inject constructor(
 
     init {
         checkDeviceIntegrity()
-        startClockTicker()
         observeDashboard()
         refreshLocation()
     }
@@ -91,20 +88,6 @@ class HomeViewModel @Inject constructor(
     private fun checkDeviceIntegrity() {
         val status = deviceIntegrityChecker.check()
         _uiState.update { it.copy(isDeviceTrusted = status.isTrusted) }
-    }
-
-    private fun startClockTicker() {
-        viewModelScope.launch {
-            while (isActive) {
-                _uiState.update {
-                    it.copy(
-                        currentTime = LocalTime.now(),
-                        currentDate = LocalDate.now()
-                    )
-                }
-                delay(1_000L)
-            }
-        }
     }
 
     private fun observeDashboard() {

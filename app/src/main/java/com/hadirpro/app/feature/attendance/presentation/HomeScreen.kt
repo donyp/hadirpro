@@ -31,6 +31,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -285,6 +288,14 @@ private fun LiveAttendanceCard(
     val semantic = HadirProThemeExtras.semanticColors
     val isClockedIn = todayAttendance.clockInTime != null
     val isClockedOut = todayAttendance.clockOutTime != null
+    var liveTime by remember { mutableStateOf(currentTime) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            liveTime = LocalTime.now()
+            kotlinx.coroutines.delay(1_000L)
+        }
+    }
 
     HadirProCard {
         Row(
@@ -335,7 +346,7 @@ private fun LiveAttendanceCard(
         Spacer(modifier = Modifier.height(14.dp))
 
         Text(
-            text = currentTime.format(timeFormatter),
+            text = liveTime.format(timeFormatter),
             style = MaterialTheme.typography.displayLarge,
             color = MaterialTheme.colorScheme.onSurface
         )
