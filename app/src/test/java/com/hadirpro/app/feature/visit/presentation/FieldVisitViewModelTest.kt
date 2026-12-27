@@ -1,5 +1,6 @@
 package com.hadirpro.app.feature.visit.presentation
 
+import app.cash.turbine.test
 import com.hadirpro.app.core.database.FieldVisitDao
 import com.hadirpro.app.core.location.LocationSnapshot
 import com.hadirpro.app.core.location.LocationTracker
@@ -55,10 +56,15 @@ class FieldVisitViewModelTest {
         coEvery { locationTracker.getCurrentLocation() } returns LocationSnapshot.MockDetected
 
         val viewModel = FieldVisitViewModel(dao, locationTracker)
-        viewModel.recordVisit("PT Maju Jaya", "Presentasi")
-        testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.uiState.test {
+            awaitItem() // initial state
+            viewModel.recordVisit("PT Maju Jaya", "Presentasi")
+            testDispatcher.scheduler.advanceUntilIdle()
 
-        coVerify(exactly = 0) { dao.insert(any()) }
-        assertEquals("Lokasi palsu terdeteksi, kunjungan diblokir", viewModel.uiState.value.errorMessage)
+            val updated = expectMostRecentItem()
+            assertEquals("Lokasi palsu terdeteksi, kunjungan diblokir", updated.errorMessage)
+            coVerify(exactly = 0) { dao.insert(any()) }
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 }

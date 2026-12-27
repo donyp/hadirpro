@@ -13,7 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.FactCheck
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -76,7 +76,7 @@ fun ApprovalScreen(
         if (uiState.pendingItems.isEmpty()) {
             EmptyStateView(
                 message = "Tidak ada antrean persetujuan saat ini",
-                icon = Icons.Outlined.FactCheck
+                icon = Icons.AutoMirrored.Outlined.FactCheck
             )
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {

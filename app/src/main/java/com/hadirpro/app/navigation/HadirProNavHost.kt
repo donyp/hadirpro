@@ -6,9 +6,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FactCheck
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Description
-import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.Icon
@@ -144,7 +144,7 @@ fun HadirProAppShell(
             add(TopLevelDestination(ScheduleDestination, R.string.nav_schedule, Icons.Outlined.CalendarMonth))
             add(TopLevelDestination(RequestDestination, R.string.nav_request, Icons.Outlined.Description))
             if (isManager) {
-                add(TopLevelDestination(ApprovalDestination, R.string.nav_approval, Icons.Outlined.FactCheck))
+                add(TopLevelDestination(ApprovalDestination, R.string.nav_approval, Icons.AutoMirrored.Outlined.FactCheck))
             }
             add(TopLevelDestination(ProfileDestination, R.string.nav_profile, Icons.Outlined.Person))
         }
