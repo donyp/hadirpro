@@ -1,0 +1,113 @@
+openapi: 3.1.0
+info:
+  title: HadirPro Enterprise Attendance API
+  version: 1.0.0
+  description: Kontrak REST API untuk aplikasi Android HadirPro.
+
+paths:
+  /api/v1/auth/login:
+    post:
+      summary: Login dan registrasi device binding
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifier, password, deviceId]
+              properties:
+                identifier:
+                  type: string
+                password:
+                  type: string
+                deviceId:
+                  type: string
+      responses:
+        '200':
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                  refreshToken:
+                    type: string
+                  userId:
+                    type: string
+                  employeeCode:
+                    type: string
+                  fullName:
+                    type: string
+                  department:
+                    type: string
+                  role:
+                    type: string
+                    enum: [EMPLOYEE, MANAGER, ADMIN]
+
+  /api/v1/attendance/sync:
+    post:
+      summary: Sinkronisasi transaksi absensi (idempotent)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clientTransactionId, type, timestampEpochMillis, latitude, longitude, verificationMethod]
+              properties:
+                clientTransactionId:
+                  type: string
+                  format: uuid
+                type:
+                  type: string
+                  enum: [CLOCK_IN, CLOCK_OUT]
+                timestampEpochMillis:
+                  type: integer
+                  format: int64
+                latitude:
+                  type: number
+                  format: double
+                longitude:
+                  type: number
+                  format: double
+                verificationMethod:
+                  type: string
+                  enum: [GPS, WIFI, OFFLINE]
+      responses:
+        '200':
+          description: Transaksi absensi tersinkronisasi
+
+  /api/v1/approvals/pending:
+    get:
+      summary: Ambil daftar antrean persetujuan untuk Manager
+      responses:
+        '200':
+          description: Daftar pengajuan berstatus PENDING
+
+  /api/v1/approvals/{id}:
+    post:
+      summary: Setujui atau tolak pengajuan
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [APPROVED, REJECTED]
+                note:
+                  type: string
+      responses:
+        '200':
+          description: Status pengajuan diperbarui

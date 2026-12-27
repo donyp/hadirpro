@@ -1,0 +1,10 @@
+{
+  "name": "hadirpro-backend",
+  "version": "1.0.0",
+  "description": "Backend REST API untuk aplikasi absensi HadirPro",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test-api.js"
+  }
+}

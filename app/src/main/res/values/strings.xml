@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HadirPro</string>
+
+    <string name="nav_home">Beranda</string>
+    <string name="nav_schedule">Jadwal</string>
+    <string name="nav_request">Pengajuan</string>
+    <string name="nav_approval">Persetujuan</string>
+    <string name="nav_profile">Profil</string>
+
+    <string name="action_clock_in">Clock In Sekarang</string>
+    <string name="action_clock_out">Clock Out Sekarang</string>
+    <string name="action_refresh_location">Refresh Lokasi</string>
+    <string name="action_retry">Coba Lagi</string>
+    <string name="action_open_settings">Buka Pengaturan</string>
+    <string name="action_create_request">Buat Pengajuan</string>
+
+    <string name="label_clock_in">Jam Masuk</string>
+    <string name="label_clock_out">Jam Pulang</string>
+    <string name="label_monthly_summary">Ringkasan Bulan Ini</string>
+    <string name="label_present">Hadir</string>
+    <string name="label_late">Terlambat</string>
+    <string name="label_leave_balance">Sisa Cuti</string>
+    <string name="label_overtime">Lembur</string>
+
+    <string name="status_in_geofence">Dalam Radius Kantor (%1$dm), GPS Akurat</string>
+    <string name="status_out_geofence">Di Luar Radius Kantor (%1$dm)</string>
+    <string name="status_offline_banner">Mode Offline: absensi akan disimpan dan dikirim otomatis saat online</string>
+    <string name="status_mock_gps_detected">Aplikasi lokasi palsu terdeteksi. Matikan Fake GPS untuk melanjutkan absensi.</string>
+    <string name="empty_requests">Belum ada pengajuan bulan ini</string>
+    <string name="empty_schedule">Belum ada catatan kehadiran pada tanggal ini</string>
+    <string name="permission_rationale">HadirPro memerlukan izin Lokasi dan Kamera untuk memvalidasi kehadiran Anda.</string>
+</resources>

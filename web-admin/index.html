@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HadirPro Admin | Dasbor Pengelola Kehadiran</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navigasi Utama">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">HP</span>
+        <div>
+          <p class="brand-name">HadirPro</p>
+          <p class="brand-sub">Admin HRD</p>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button type="button" class="nav-item active" data-view="attendance">Ringkasan Kehadiran</button>
+        <button type="button" class="nav-item" data-view="geofence">Lokasi Geofence &amp; Wi-Fi</button>
+        <button type="button" class="nav-item" data-view="approvals">
+          <span>Persetujuan Pengajuan</span>
+          <span class="nav-count" id="pendingBadge">0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="payroll">Ekspor Rekap Payroll</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button type="button" id="themeToggle" class="btn btn-secondary btn-full">Mode Gelap</button>
+        <button type="button" id="seedDataBtn" class="btn btn-outline btn-full">Muat Data Simulasi</button>
+        <button type="button" id="clearDataBtn" class="btn btn-outline btn-full">Kosongkan Data</button>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <header class="topbar">
+        <button type="button" id="menuToggle" class="btn btn-outline mobile-only" aria-label="Buka menu navigasi">Menu</button>
+        <h1 class="page-title" id="pageTitle">Ringkasan Kehadiran</h1>
+        <span class="clock-pill tnum" id="liveClock">00:00:00</span>
+      </header>
+
+      <main class="content">
+        <!-- View 1: Ringkasan Kehadiran -->
+        <section id="view-attendance" class="view active" aria-labelledby="pageTitle">
+          <div class="metrics-grid">
+            <article class="card metric-card">
+              <p class="metric-label">Total Catatan</p>
+              <p class="metric-value tnum" id="statTotal">0</p>
+            </article>
+            <article class="card metric-card">
+              <p class="metric-label">Tepat Waktu</p>
+              <p class="metric-value tnum text-success" id="statOnTime">0</p>
+            </article>
+            <article class="card metric-card">
+              <p class="metric-label">Terlambat</p>
+              <p class="metric-value tnum text-warning" id="statLate">0</p>
+            </article>
+            <article class="card metric-card">
+              <p class="metric-label">WFH / Field</p>
+              <p class="metric-value tnum text-info" id="statRemote">0</p>
+            </article>
+          </div>
+
+          <div class="card">
+            <div class="toolbar">
+              <div class="field-group">
+                <label for="searchAttendance">Cari Karyawan</label>
+                <input id="searchAttendance" type="search" placeholder="Nama atau NIK...">
+              </div>
+              <div class="field-group">
+                <label for="filterStatus">Filter Status</label>
+                <select id="filterStatus">
+                  <option value="ALL">Semua Status</option>
+                  <option value="ON_TIME">Tepat Waktu</option>
+                  <option value="LATE">Terlambat</option>
+                  <option value="REMOTE">WFH / Field</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>NIK</th>
+                    <th>Nama</th>
+                    <th>Mode</th>
+                    <th>Jam Masuk</th>
+                    <th>Jam Pulang</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="attendanceTableBody"></tbody>
+              </table>
+            </div>
+            <p class="empty-state" id="attendanceEmpty" hidden>Belum ada catatan kehadiran. Klik "Muat Data Simulasi" di panel kiri untuk mencoba.</p>
+          </div>
+        </section>
+
+        <!-- View 2: Lokasi Geofence & Wi-Fi -->
+        <section id="view-geofence" class="view" hidden>
+          <div class="card">
+            <h2 class="section-title">Tambah Lokasi Kantor &amp; Wi-Fi BSSID</h2>
+            <form id="geofenceForm" class="form-grid">
+              <div class="field-group">
+                <label for="locName">Nama Lokasi</label>
+                <input id="locName" type="text" required placeholder="Contoh: Kantor Pusat Jakarta">
+              </div>
+              <div class="field-group">
+                <label for="locLat">Latitude</label>
+                <input id="locLat" type="number" step="any" required placeholder="-6.2088">
+              </div>
+              <div class="field-group">
+                <label for="locLng">Longitude</label>
+                <input id="locLng" type="number" step="any" required placeholder="106.8456">
+              </div>
+              <div class="field-group">
+                <label for="locRadius">Radius (meter)</label>
+                <input id="locRadius" type="number" min="20" max="2000" required value="150">
+              </div>
+              <div class="field-group">
+                <label for="locBssid">Wi-Fi BSSID (Opsional)</label>
+                <input id="locBssid" type="text" placeholder="00:11:22:33:44:55">
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Simpan Lokasi</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2 class="section-title">Daftar Lokasi Terdaftar</h2>
+            <div id="geofenceList" class="list-stack"></div>
+            <p class="empty-state" id="geofenceEmpty" hidden>Belum ada lokasi geofence yang didaftarkan.</p>
+          </div>
+        </section>
+
+        <!-- View 3: Persetujuan Pengajuan -->
+        <section id="view-approvals" class="view" hidden>
+          <div class="card">
+            <h2 class="section-title">Antrean Persetujuan Karyawan</h2>
+            <div id="approvalsList" class="list-stack"></div>
+            <p class="empty-state" id="approvalsEmpty" hidden>Tidak ada pengajuan cuti, izin, atau lembur saat ini.</p>
+          </div>
+        </section>
+
+        <!-- View 4: Ekspor Rekap Payroll -->
+        <section id="view-payroll" class="view" hidden>
+          <div class="card">
+            <h2 class="section-title">Ekspor Rekap Kehadiran Siap Payroll</h2>
+            <p class="muted-text">Unduh rekapitulasi kehadiran saat ini ke format CSV standar untuk diproses di sistem penggajian.</p>
+            <div class="form-actions">
+              <button type="button" id="exportCsvBtn" class="btn btn-primary">Unduh Rekap CSV</button>
+            </div>
+            <p class="status-feedback" id="exportFeedback" role="status" aria-live="polite"></p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Alasan Penolakan -->
+  <div class="modal-backdrop" id="rejectModal" hidden role="dialog" aria-modal="true" aria-labelledby="rejectModalTitle">
+    <div class="modal-card">
+      <h2 id="rejectModalTitle" class="section-title">Alasan Penolakan</h2>
+      <form id="rejectForm">
+        <div class="field-group">
+          <label for="rejectReasonInput">Catatan wajib diisi</label>
+          <textarea id="rejectReasonInput" rows="3" required placeholder="Tuliskan alasan penolakan..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" id="cancelRejectBtn" class="btn btn-outline">Batal</button>
+          <button type="submit" class="btn btn-danger">Kirim Penolakan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
