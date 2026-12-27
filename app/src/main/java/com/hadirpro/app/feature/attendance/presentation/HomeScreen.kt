@@ -102,6 +102,14 @@ fun HomeRoute(
             when (effect) {
                 is HomeEffect.ShowMessage -> snackbarHostState.showSnackbar(effect.message)
                 is HomeEffect.NavigateToCamera -> onOpenCamera(effect.latitude, effect.longitude)
+                HomeEffect.RequestLocationPermission -> {
+                    locationPermissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    )
+                }
             }
         }
     }
@@ -221,12 +229,10 @@ fun HomeScreen(
                     currentDate = uiState.currentDate,
                     selectedWorkMode = uiState.selectedWorkMode,
                     geofenceStatus = uiState.geofenceStatus,
-                    isWifiVerified = uiState.isWifiVerified,
                     isDeviceTrusted = uiState.isDeviceTrusted,
-                    distanceMeters = uiState.distanceMeters,
+                    isCheckingLocation = uiState.isCheckingLocation,
                     todayAttendance = dashboard.todayAttendance,
                     isSubmitting = uiState.isSubmitting,
-                    onRefreshLocation = { onEvent(HomeEvent.OnRefreshLocationClicked) },
                     onClockAction = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onEvent(HomeEvent.OnClockActionClicked)
@@ -277,12 +283,10 @@ private fun LiveAttendanceCard(
     currentDate: LocalDate,
     selectedWorkMode: WorkMode,
     geofenceStatus: GeofenceStatus,
-    isWifiVerified: Boolean,
     isDeviceTrusted: Boolean,
-    distanceMeters: Int,
+    isCheckingLocation: Boolean,
     todayAttendance: TodayAttendance,
     isSubmitting: Boolean,
-    onRefreshLocation: () -> Unit,
     onClockAction: () -> Unit
 ) {
     val semantic = HadirProThemeExtras.semanticColors
@@ -303,43 +307,25 @@ private fun LiveAttendanceCard(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            when {
-                isWifiVerified -> StatusBadge(
-                    text = "Terhubung Wi-Fi Kantor",
-                    containerColor = semantic.successContainer,
-                    contentColor = semantic.onSuccessContainer,
-                    icon = Icons.Outlined.Wifi
-                )
-                geofenceStatus == GeofenceStatus.IN_RADIUS -> StatusBadge(
-                    text = stringResource(R.string.status_in_geofence, distanceMeters),
+            when (geofenceStatus) {
+                GeofenceStatus.IN_RADIUS, GeofenceStatus.OUT_OF_RADIUS -> StatusBadge(
+                    text = "Lokasi Diambil Saat Absen",
                     containerColor = semantic.successContainer,
                     contentColor = semantic.onSuccessContainer,
                     icon = Icons.Outlined.GpsFixed
                 )
-                geofenceStatus == GeofenceStatus.OUT_OF_RADIUS -> StatusBadge(
-                    text = stringResource(R.string.status_out_geofence, distanceMeters),
-                    containerColor = semantic.dangerContainer,
-                    contentColor = semantic.onDangerContainer,
-                    icon = Icons.Outlined.LocationOff
-                )
-                geofenceStatus == GeofenceStatus.OFFLINE -> StatusBadge(
+                GeofenceStatus.OFFLINE -> StatusBadge(
                     text = "Mode Offline",
                     containerColor = semantic.warningContainer,
                     contentColor = semantic.onWarningContainer,
                     icon = Icons.Outlined.CloudOff
                 )
-                else -> StatusBadge(
+                GeofenceStatus.MOCK_DETECTED -> StatusBadge(
                     text = "Fake GPS Terdeteksi",
                     containerColor = semantic.dangerContainer,
                     contentColor = semantic.onDangerContainer,
                     icon = Icons.Outlined.WarningAmber
                 )
-            }
-
-            if (geofenceStatus == GeofenceStatus.OUT_OF_RADIUS && selectedWorkMode == WorkMode.WFO) {
-                TextButton(onClick = onRefreshLocation) {
-                    Text(text = stringResource(R.string.action_refresh_location))
-                }
             }
         }
 
@@ -376,16 +362,15 @@ private fun LiveAttendanceCard(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        val requiresGeofence = selectedWorkMode == WorkMode.WFO
-        val locationValid = !requiresGeofence || isWifiVerified || geofenceStatus != GeofenceStatus.OUT_OF_RADIUS
         val canSubmit = isDeviceTrusted &&
             geofenceStatus != GeofenceStatus.MOCK_DETECTED &&
-            locationValid &&
             !isClockedOut &&
+            !isCheckingLocation &&
             !isSubmitting
 
         PrimaryActionButton(
             text = when {
+                isCheckingLocation -> "Mengambil Lokasi GPS..."
                 isClockedOut -> "Absensi Hari Ini Selesai"
                 isClockedIn -> stringResource(R.string.action_clock_out)
                 else -> stringResource(R.string.action_clock_in)

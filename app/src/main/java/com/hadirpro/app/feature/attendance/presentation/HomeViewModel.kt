@@ -3,12 +3,9 @@ package com.hadirpro.app.feature.attendance.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hadirpro.app.core.common.AppResult
-import com.hadirpro.app.core.location.GeofenceTarget
-import com.hadirpro.app.core.location.GeofenceValidator
 import com.hadirpro.app.core.location.LocationSnapshot
 import com.hadirpro.app.core.location.LocationTracker
 import com.hadirpro.app.core.security.DeviceIntegrityChecker
-import com.hadirpro.app.core.security.WifiBssidChecker
 import com.hadirpro.app.feature.attendance.domain.AttendanceRepository
 import com.hadirpro.app.feature.attendance.domain.GeofenceStatus
 import com.hadirpro.app.feature.attendance.domain.HomeDashboardData
@@ -33,12 +30,11 @@ data class HomeUiState(
     val currentDate: LocalDate = LocalDate.now(),
     val selectedWorkMode: WorkMode = WorkMode.WFO,
     val geofenceStatus: GeofenceStatus = GeofenceStatus.IN_RADIUS,
-    val isWifiVerified: Boolean = false,
     val isDeviceTrusted: Boolean = true,
-    val distanceMeters: Int = 0,
-    val latitude: Double = -6.2088,
-    val longitude: Double = 106.8456,
+    val latitude: Double = 0.0,
+    val longitude: Double = 0.0,
     val needsLocationPermission: Boolean = false,
+    val isCheckingLocation: Boolean = false,
     val isSubmitting: Boolean = false
 )
 
@@ -53,25 +49,15 @@ sealed interface HomeEvent {
 sealed interface HomeEffect {
     data class ShowMessage(val message: String) : HomeEffect
     data class NavigateToCamera(val latitude: Double, val longitude: Double) : HomeEffect
+    data object RequestLocationPermission : HomeEffect
 }
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val attendanceRepository: AttendanceRepository,
     private val locationTracker: LocationTracker,
-    private val geofenceValidator: GeofenceValidator,
-    private val wifiBssidChecker: WifiBssidChecker,
     private val deviceIntegrityChecker: DeviceIntegrityChecker
 ) : ViewModel() {
-
-    private val officeTarget = GeofenceTarget(
-        name = "Kantor Pusat",
-        latitude = -6.2088,
-        longitude = 106.8456,
-        radiusMeters = 150
-    )
-
-    private val allowedOfficeBssids = setOf("00:11:22:33:44:55")
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -82,7 +68,6 @@ class HomeViewModel @Inject constructor(
     init {
         checkDeviceIntegrity()
         observeDashboard()
-        refreshLocation()
     }
 
     private fun checkDeviceIntegrity() {
@@ -116,36 +101,30 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private fun refreshLocation() {
+    private fun requestLocationAndProceedToCamera() {
+        val currentState = _uiState.value
+        if (!currentState.isDeviceTrusted || currentState.isSubmitting || currentState.isCheckingLocation) return
+
         viewModelScope.launch {
-            val wifiMatch = wifiBssidChecker.isConnectedToAllowedOfficeWifi(allowedOfficeBssids)
+            _uiState.update { it.copy(isCheckingLocation = true) }
             when (val snapshot = locationTracker.getCurrentLocation()) {
                 is LocationSnapshot.Valid -> {
-                    val eval = geofenceValidator.evaluate(
-                        currentLat = snapshot.latitude,
-                        currentLng = snapshot.longitude,
-                        target = officeTarget
-                    )
                     _uiState.update {
                         it.copy(
+                            isCheckingLocation = false,
                             needsLocationPermission = false,
                             latitude = snapshot.latitude,
                             longitude = snapshot.longitude,
-                            distanceMeters = eval.distanceMeters,
-                            isWifiVerified = wifiMatch,
-                            geofenceStatus = if (eval.isWithinRadius || wifiMatch) {
-                                GeofenceStatus.IN_RADIUS
-                            } else {
-                                GeofenceStatus.OUT_OF_RADIUS
-                            }
+                            geofenceStatus = GeofenceStatus.IN_RADIUS
                         )
                     }
+                    _effects.send(HomeEffect.NavigateToCamera(snapshot.latitude, snapshot.longitude))
                 }
                 LocationSnapshot.MockDetected -> {
                     _uiState.update {
                         it.copy(
+                            isCheckingLocation = false,
                             needsLocationPermission = false,
-                            isWifiVerified = wifiMatch,
                             geofenceStatus = GeofenceStatus.MOCK_DETECTED
                         )
                     }
@@ -153,18 +132,51 @@ class HomeViewModel @Inject constructor(
                 LocationSnapshot.PermissionDenied -> {
                     _uiState.update {
                         it.copy(
-                            needsLocationPermission = true,
-                            isWifiVerified = wifiMatch
+                            isCheckingLocation = false,
+                            needsLocationPermission = true
                         )
                     }
+                    _effects.send(HomeEffect.RequestLocationPermission)
                 }
                 is LocationSnapshot.Unavailable -> {
                     _uiState.update {
                         it.copy(
-                            isWifiVerified = wifiMatch,
-                            geofenceStatus = if (wifiMatch) GeofenceStatus.IN_RADIUS else GeofenceStatus.OFFLINE
+                            isCheckingLocation = false,
+                            geofenceStatus = GeofenceStatus.OFFLINE
                         )
                     }
+                    _effects.send(HomeEffect.NavigateToCamera(0.0, 0.0))
+                }
+            }
+        }
+    }
+
+    private fun refreshLocationStatusOnly() {
+        viewModelScope.launch {
+            when (val snapshot = locationTracker.getCurrentLocation()) {
+                is LocationSnapshot.Valid -> {
+                    _uiState.update {
+                        it.copy(
+                            needsLocationPermission = false,
+                            latitude = snapshot.latitude,
+                            longitude = snapshot.longitude,
+                            geofenceStatus = GeofenceStatus.IN_RADIUS
+                        )
+                    }
+                }
+                LocationSnapshot.MockDetected -> {
+                    _uiState.update {
+                        it.copy(
+                            needsLocationPermission = false,
+                            geofenceStatus = GeofenceStatus.MOCK_DETECTED
+                        )
+                    }
+                }
+                LocationSnapshot.PermissionDenied -> {
+                    _uiState.update { it.copy(needsLocationPermission = true) }
+                }
+                is LocationSnapshot.Unavailable -> {
+                    _uiState.update { it.copy(geofenceStatus = GeofenceStatus.OFFLINE) }
                 }
             }
         }
@@ -172,23 +184,11 @@ class HomeViewModel @Inject constructor(
 
     fun onEvent(event: HomeEvent) {
         when (event) {
-            HomeEvent.OnClockActionClicked -> {
-                val state = _uiState.value
-                if (!state.isDeviceTrusted || state.geofenceStatus == GeofenceStatus.MOCK_DETECTED || state.isSubmitting) return
-                viewModelScope.launch {
-                    _effects.send(HomeEffect.NavigateToCamera(state.latitude, state.longitude))
-                }
-            }
-            HomeEvent.OnRefreshLocationClicked -> {
-                refreshLocation()
-                viewModelScope.launch {
-                    _effects.send(HomeEffect.ShowMessage("Lokasi diperbarui"))
-                }
-            }
+            HomeEvent.OnClockActionClicked -> requestLocationAndProceedToCamera()
+            HomeEvent.OnRefreshLocationClicked -> refreshLocationStatusOnly()
             HomeEvent.OnRetryClicked -> {
                 _uiState.update { it.copy(isLoading = true, errorMessage = null) }
                 observeDashboard()
-                refreshLocation()
             }
             is HomeEvent.OnWorkModeSelected -> {
                 _uiState.update { it.copy(selectedWorkMode = event.workMode) }

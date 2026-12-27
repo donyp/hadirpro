@@ -1,9 +1,11 @@
 package com.hadirpro.app.navigation
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.FactCheck
@@ -46,6 +48,7 @@ import com.hadirpro.app.feature.auth.domain.AuthRepository
 import com.hadirpro.app.feature.auth.domain.UserRole
 import com.hadirpro.app.feature.auth.domain.UserSession
 import com.hadirpro.app.feature.auth.presentation.LoginRoute
+import com.hadirpro.app.feature.auth.presentation.SplashLoadingScreen
 import com.hadirpro.app.feature.profile.presentation.ProfileScreen
 import com.hadirpro.app.feature.request.presentation.RequestRoute
 import com.hadirpro.app.feature.schedule.presentation.ScheduleRoute
@@ -127,11 +130,42 @@ fun HadirProAppShell(
     sessionViewModel: SessionViewModel = hiltViewModel()
 ) {
     val session by sessionViewModel.session.collectAsStateWithLifecycle()
+    var showSplash by remember { mutableStateOf(true) }
 
-    if (session == null) {
-        LoginRoute()
-        return
+    AnimatedContent(
+        targetState = Triple(showSplash, session == null, session),
+        transitionSpec = {
+            fadeIn(animationSpec = tween(380, easing = FastOutSlowInEasing)) togetherWith
+                fadeOut(animationSpec = tween(320, easing = FastOutSlowInEasing))
+        },
+        label = "appEntryTransition"
+    ) { (splashing, isLoggedOut, currentSession) ->
+        when {
+            splashing -> {
+                SplashLoadingScreen(onFinished = { showSplash = false })
+            }
+            isLoggedOut -> {
+                LoginRoute()
+            }
+            else -> {
+                HadirProMainContent(
+                    session = currentSession,
+                    isDarkTheme = isDarkTheme,
+                    onToggleDarkTheme = onToggleDarkTheme,
+                    sessionViewModel = sessionViewModel
+                )
+            }
+        }
     }
+}
+
+@Composable
+private fun HadirProMainContent(
+    session: UserSession?,
+    isDarkTheme: Boolean,
+    onToggleDarkTheme: (Boolean) -> Unit,
+    sessionViewModel: SessionViewModel
+) {
 
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }

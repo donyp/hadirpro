@@ -2,12 +2,10 @@ package com.hadirpro.app.feature.attendance.presentation
 
 import app.cash.turbine.test
 import com.hadirpro.app.core.common.AppResult
-import com.hadirpro.app.core.location.GeofenceValidator
 import com.hadirpro.app.core.location.LocationSnapshot
 import com.hadirpro.app.core.location.LocationTracker
 import com.hadirpro.app.core.security.DeviceIntegrityChecker
 import com.hadirpro.app.core.security.DeviceIntegrityStatus
-import com.hadirpro.app.core.security.WifiBssidChecker
 import com.hadirpro.app.feature.attendance.domain.AttendanceRepository
 import com.hadirpro.app.feature.attendance.domain.HomeDashboardData
 import com.hadirpro.app.feature.attendance.domain.MonthlySummary
@@ -36,15 +34,12 @@ class HomeViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private val repository: AttendanceRepository = mockk()
     private val locationTracker: LocationTracker = mockk()
-    private val geofenceValidator = GeofenceValidator()
-    private val wifiBssidChecker: WifiBssidChecker = mockk()
     private val deviceIntegrityChecker: DeviceIntegrityChecker = mockk()
 
     @BeforeEach
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         every { deviceIntegrityChecker.check() } returns DeviceIntegrityStatus(isRooted = false, isEmulator = false)
-        every { wifiBssidChecker.isConnectedToAllowedOfficeWifi(any()) } returns false
         coEvery { locationTracker.getCurrentLocation() } returns LocationSnapshot.Valid(
             latitude = -6.2088,
             longitude = 106.8456,
@@ -67,13 +62,7 @@ class HomeViewModelTest {
         )
         every { repository.observeDashboard() } returns flowOf(AppResult.Success(sampleData))
 
-        val viewModel = HomeViewModel(
-            repository,
-            locationTracker,
-            geofenceValidator,
-            wifiBssidChecker,
-            deviceIntegrityChecker
-        )
+        val viewModel = HomeViewModel(repository, locationTracker, deviceIntegrityChecker)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.uiState.test {
@@ -93,16 +82,31 @@ class HomeViewModelTest {
             )
         )
 
-        val viewModel = HomeViewModel(
-            repository,
-            locationTracker,
-            geofenceValidator,
-            wifiBssidChecker,
-            deviceIntegrityChecker
-        )
+        val viewModel = HomeViewModel(repository, locationTracker, deviceIntegrityChecker)
         viewModel.onEvent(HomeEvent.OnWorkModeSelected(WorkMode.WFH))
 
         assertEquals(WorkMode.WFH, viewModel.uiState.value.selectedWorkMode)
+    }
+
+    @Test
+    fun `onClockActionClicked fetches location and navigates to camera`() = runTest(testDispatcher) {
+        every { repository.observeDashboard() } returns flowOf(
+            AppResult.Success(
+                HomeDashboardData("Karyawan", "Operasional", TodayAttendance(), MonthlySummary())
+            )
+        )
+
+        val viewModel = HomeViewModel(repository, locationTracker, deviceIntegrityChecker)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.effects.test {
+            viewModel.onEvent(HomeEvent.OnClockActionClicked)
+            testDispatcher.scheduler.advanceUntilIdle()
+
+            val effect = awaitItem()
+            assertEquals(HomeEffect.NavigateToCamera(-6.2088, 106.8456), effect)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test
@@ -118,13 +122,7 @@ class HomeViewModelTest {
             repository.submitClockAction(any(), any(), any(), any(), any())
         } returns AppResult.Success(Unit)
 
-        val viewModel = HomeViewModel(
-            repository,
-            locationTracker,
-            geofenceValidator,
-            wifiBssidChecker,
-            deviceIntegrityChecker
-        )
+        val viewModel = HomeViewModel(repository, locationTracker, deviceIntegrityChecker)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.onEvent(HomeEvent.OnPhotoCaptured("/cache/selfie.jpg", -6.2088, 106.8456))
