@@ -34,8 +34,7 @@ class HomeScreenTest {
                         ),
                         currentTime = LocalTime.of(8, 0, 0),
                         currentDate = LocalDate.of(2026, 12, 27),
-                        geofenceStatus = GeofenceStatus.IN_RADIUS,
-                        distanceMeters = 10
+                        geofenceStatus = GeofenceStatus.IN_RADIUS
                     ),
                     onEvent = {}
                 )

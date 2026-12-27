@@ -492,8 +492,7 @@ private fun HomeScreenPreview() {
                     monthlySummary = MonthlySummary()
                 ),
                 currentTime = LocalTime.of(8, 5, 12),
-                currentDate = LocalDate.of(2026, 12, 27),
-                distanceMeters = 12
+                currentDate = LocalDate.of(2026, 12, 27)
             ),
             onEvent = {}
         )
